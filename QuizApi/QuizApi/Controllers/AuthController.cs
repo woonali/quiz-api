@@ -45,5 +45,24 @@ namespace QuizApi.Controllers
             
             return CreatedAtAction(nameof(UsersController.GetById), "Users", new { id = user.Id }, userDto);
         }
+
+        [HttpPost]
+        public async Task<ActionResult<UserDto>> Login(LoginDto dto)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
+            if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.HashedPassword))
+            {
+                return Unauthorized("Неверный email или пароль");
+            }
+
+            var userDto = new UserDto
+            {
+                Id = user.Id,
+                Nickname = user.Nickname,
+                Email = user.Email
+            };
+
+            return Ok(userDto);
+        }
     }
 }
