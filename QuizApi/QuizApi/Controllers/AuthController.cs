@@ -1,8 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using QuizApi.Data;
 using QuizApi.DTOs;
 using QuizApi.Models;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 
 namespace QuizApi.Controllers
 {
@@ -11,10 +15,12 @@ namespace QuizApi.Controllers
     public class AuthController : ControllerBase
     {
         private readonly QuizDbContext _context;
+        private readonly IConfiguration _configuration;
         
-        public AuthController(QuizDbContext context)
+        public AuthController(QuizDbContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
         }
 
         [HttpPost("register")]
@@ -46,8 +52,8 @@ namespace QuizApi.Controllers
             return CreatedAtAction(nameof(UsersController.GetById), "Users", new { id = user.Id }, userDto);
         }
 
-        [HttpPost]
-        public async Task<ActionResult<UserDto>> Login(LoginDto dto)
+        [HttpPost("login")]
+        public async Task<ActionResult<LoginResponseDto>> Login(LoginDto dto)
         {
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.HashedPassword))
@@ -62,7 +68,32 @@ namespace QuizApi.Controllers
                 Email = user.Email
             };
 
-            return Ok(userDto);
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())
+            };
+            var expiration = DateTime.UtcNow.AddMinutes(Convert.ToDouble(_configuration["Jwt:ExpirationMinutes"]));
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:SecretKey"]));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var token = new JwtSecurityToken(
+                issuer: _configuration["Jwt:Issuer"],
+                audience: _configuration["Jwt:Audience"],
+                claims: claims,
+                expires: expiration,
+                signingCredentials: creds
+            );
+
+            var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
+
+            var loginResponse = new LoginResponseDto
+            {
+                Token = tokenString,
+                Expiration = expiration,
+                User = userDto
+            };
+
+            return Ok(loginResponse);
         }
     }
 }
