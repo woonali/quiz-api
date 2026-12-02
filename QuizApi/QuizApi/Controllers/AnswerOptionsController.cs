@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuizApi.Data;
 using QuizApi.DTOs;
@@ -56,6 +57,7 @@ namespace QuizApi.Controllers
         }
 
         [HttpPost]
+        [Authorize]
         public async Task<ActionResult<AnswerOptionDto>> Create(CreateAnswerOptionDto dto, [FromRoute] int questionId)
         {
             var questionExists = await _context.Questions.AnyAsync(q => q.Id == questionId);
@@ -94,6 +96,7 @@ namespace QuizApi.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize]
         public async Task<IActionResult> Update(int id, UpdateAnswerOptionDto dto, [FromRoute] int questionId)
         {
             var answerOption = await _context.AnswerOptions.FirstOrDefaultAsync(a => a.Id == id && a.QuestionId == questionId);
@@ -120,6 +123,7 @@ namespace QuizApi.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize]
         public async Task<IActionResult> Delete(int id, [FromRoute] int questionId)
         {
             var answerOption = await _context.AnswerOptions.FirstOrDefaultAsync(a => a.Id == id && a.QuestionId == questionId);

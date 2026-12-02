@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuizApi.Data;
 using QuizApi.DTOs;
@@ -57,7 +58,9 @@ namespace QuizApi.Controllers
             }
         }
 
+        
         [HttpPost]
+        [Authorize]
         public async Task<ActionResult<QuizDto>> Create(CreateQuizDto dto)
         {
             var theme = await _context.Themes.FindAsync(dto.ThemeId);
@@ -81,6 +84,7 @@ namespace QuizApi.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize]
         public async Task<IActionResult> Update(int id, UpdateQuizDto dto)
         {
             var quiz = await _context.Quizzes.FindAsync(id);
@@ -104,6 +108,7 @@ namespace QuizApi.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize]
         public async Task<IActionResult> Delete(int id)
         {
             var quiz = await _context.Quizzes.FindAsync(id);
